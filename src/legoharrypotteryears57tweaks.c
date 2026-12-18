@@ -7,7 +7,15 @@
  * you play, so above 30 fps it keeps dropping to 30 and back. The jump that skips the loader branch is made
  * unconditional (`je` -> `jmp`), so loading no longer changes the target.
  *
- * The code is found by its shape, not a fixed address, so other builds (Steam...) work if the code is the same:
+ * Shader stutter fix. The game compiles its shaders from source while you play, the first time each one is needed, on
+ * up to 8 worker threads ("NuUbershaderBytecodeCache::WorkerThreadFunc", created around 0x5922EC), and keeps them in
+ * CachedShaders for the next sessions. At start-up (0x588F0F) it also ties its main thread to the first processor
+ * with SetThreadAffinityMask(thread, 1). When the workers fill the processors, the main thread cannot move to a free
+ * one and waits: frames of 12 to 35 ms with only about 3 ms of work in them. The fix keeps them apart: the workers
+ * only use the upper half of the processors and the main thread only the lower half. (Lowering the priority of the
+ * workers was tried first: not enough, on Linux the system may set the priorities itself.)
+ *
+ * The frame limiter is found by its shape, not a fixed address, so other builds (Steam...) work if the code is the same:
  *   39 1D ?? ?? ?? ??   cmp [loader_busy], ebx (0)
  *   74 ??               je  <keep the normal target>      <- patched to EB (jmp)
  *   83 3D ?? ?? ?? ?? 06  cmp [detail], 6
@@ -28,6 +36,7 @@
 static FILE *g_log;
 static char g_ini[MAX_PATH + 48];
 static int g_fix_stutter = 1;
+static int g_fix_shaders = 1;
 
 static void Log(const char *fmt, ...)
 {
@@ -129,9 +138,144 @@ static DWORD WINAPI StutterFixThread(void *arg)
     return 0;
 }
 
+/* ---- shader stutter ---- */
+
+typedef DWORD_PTR (WINAPI *SetAffinityFn)(HANDLE, DWORD_PTR);
+typedef HANDLE (WINAPI *CreateThreadFn)(LPSECURITY_ATTRIBUTES, SIZE_T, LPTHREAD_START_ROUTINE, LPVOID, DWORD, LPDWORD);
+static SetAffinityFn g_real_affinity;
+static CreateThreadFn g_real_create;
+static uintptr_t g_worker;                /* WorkerThreadFunc of the shader compiler */
+static DWORD_PTR g_cpu_main, g_cpu_work;  /* lower and upper half of the processors */
+
+static DWORD_PTR WINAPI MySetThreadAffinityMask(HANDLE thread, DWORD_PTR mask)
+{
+    /* the only use in the game: the main thread ties itself to the first processor */
+    if (thread == GetCurrentThread() && mask == 1) {
+        DWORD_PTR old = g_real_affinity(thread, g_cpu_main);
+        Log("Shader stutter fix: main thread on processors 0x%lX%s", (unsigned long)g_cpu_main, old ? "" : " FAILED");
+        return old;
+    }
+    return g_real_affinity(thread, mask);
+}
+
+static HANDLE WINAPI MyCreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID arg,
+                                    DWORD flags, LPDWORD tid)
+{
+    HANDLE h = g_real_create(sa, stack, start, arg, flags, tid);
+
+    /* the engine starts its threads (suspended) through one function; its argument begins with the real function */
+    if (h && arg && (flags & CREATE_SUSPENDED) && *(const uintptr_t *)arg == g_worker)
+        Log("Shader stutter fix: shader worker on processors 0x%lX%s", (unsigned long)g_cpu_work,
+            g_real_affinity(h, g_cpu_work) ? "" : " FAILED");
+    return h;
+}
+
+static int HookImport(const void *real, const void *hook)
+{
+    unsigned char *base = (unsigned char *)GetModuleHandleA(NULL);
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
+    const IMAGE_DATA_DIRECTORY *dir = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+
+    if (!real || !dir->VirtualAddress)
+        return 0;
+    for (const IMAGE_IMPORT_DESCRIPTOR *d = (const IMAGE_IMPORT_DESCRIPTOR *)(base + dir->VirtualAddress); d->Name; d++) {
+        const void **slot = (const void **)(base + d->FirstThunk);
+        for (; *slot; slot++)
+            if (*slot == real)
+                return Write((uintptr_t)slot, &hook, sizeof hook);
+    }
+    return 0;
+}
+
+/* push 1 / push 0 / push <name> / push 0 / setge cl / push esi / push <WorkerThreadFunc>: returns that function */
+static uintptr_t FindShaderWorker(void)
+{
+    static const char name[] = "NuUbershaderBytecodeCache::WorkerThreadFunc";
+    const unsigned char *base = (const unsigned char *)GetModuleHandleA(NULL);
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
+    const IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    const uintptr_t lo = (uintptr_t)base, hi = lo + nt->OptionalHeader.SizeOfImage - sizeof name;
+    uintptr_t found = 0;
+    int count = 0;
+
+    for (int s = 0; s < nt->FileHeader.NumberOfSections; s++, sec++) {
+        const unsigned char *p, *end;
+        if (!(sec->Characteristics & IMAGE_SCN_MEM_EXECUTE) || memcmp(sec->Name, ".text", 5))
+            continue;
+        p = base + sec->VirtualAddress;
+        end = p + sec->Misc.VirtualSize - 20;
+        for (; p < end; p++) {
+            uintptr_t str;
+            if (p[0] != 0x6a || p[1] != 0x01 || p[2] != 0x6a || p[3] != 0x00 || p[4] != 0x68 || p[9] != 0x6a ||
+                p[10] != 0x00 || p[15] != 0x68)
+                continue;
+            str = *(const uintptr_t *)(p + 5);
+            if (str < lo || str >= hi || memcmp((const void *)str, name, sizeof name))
+                continue;
+            found = *(const uintptr_t *)(p + 16);
+            count++;
+        }
+    }
+    return count == 1 ? found : 0;
+}
+
+/* Splits the processors in two halves. The process may have been limited to some of them (GameMode on Linux does it):
+ * ask for all of them first, so that the workers get processors of their own. */
+static int SplitProcessors(void)
+{
+    DWORD_PTR proc, sys, rest;
+    int n = 0, i = 0;
+
+    if (!GetProcessAffinityMask(GetCurrentProcess(), &proc, &sys))
+        return 0;
+    if (proc != sys && SetProcessAffinityMask(GetCurrentProcess(), sys))
+        Log("Shader stutter fix: processors 0x%lX -> 0x%lX", (unsigned long)proc, (unsigned long)sys);
+    if (!GetProcessAffinityMask(GetCurrentProcess(), &proc, &sys))
+        return 0;
+    for (rest = proc; rest; rest &= rest - 1)
+        n++;
+    for (rest = proc; rest; rest &= rest - 1, i++) {
+        if (i < n / 2)
+            g_cpu_main |= rest & -rest;
+        else
+            g_cpu_work |= rest & -rest;
+    }
+    return n >= 4;
+}
+
+static void InstallShaderFix(void)
+{
+    HMODULE k32 = GetModuleHandleA("kernel32.dll");
+
+    g_real_affinity = (SetAffinityFn)(void *)GetProcAddress(k32, "SetThreadAffinityMask");
+    g_real_create = (CreateThreadFn)(void *)GetProcAddress(k32, "CreateThread");
+    g_worker = FindShaderWorker();
+    if (!g_worker) {
+        Log("Shader stutter fix: NOT installed (shader workers not found: different game code?)");
+        return;
+    }
+    if (!SplitProcessors()) {
+        Log("Shader stutter fix: NOT installed (it needs at least 4 processors)");
+        return;
+    }
+    if (HookImport((const void *)g_real_create, (const void *)MyCreateThread) &&
+        HookImport((const void *)g_real_affinity, (const void *)MySetThreadAffinityMask))
+        Log("Shader stutter fix: on (workers: 0x%08lX)", (unsigned long)g_worker);
+    else
+        Log("Shader stutter fix: NOT installed (imports not found)");
+}
+
+static int IniOn(const char *key)
+{
+    char buf[32];
+
+    GetPrivateProfileStringA("LegoHarryPotterYears57Tweaks", key, "on", buf, sizeof buf, g_ini);
+    return !(buf[0] == '0' || !_strnicmp(buf, "off", 3) || !_strnicmp(buf, "no", 2) || !_strnicmp(buf, "false", 5));
+}
+
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
 {
-    char path[MAX_PATH], *slash, buf[32];
+    char path[MAX_PATH], *slash;
     (void)reserved;
 
     if (reason != DLL_PROCESS_ATTACH)
@@ -148,12 +292,16 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
         g_log = fopen(logp, "w");
     }
     Log("LegoHarryPotterYears57Tweaks %s", VERSION);
-    GetPrivateProfileStringA("LegoHarryPotterYears57Tweaks", "FixStutter", "on", buf, sizeof buf, g_ini);
-    g_fix_stutter = !(buf[0] == '0' || !_strnicmp(buf, "off", 3) || !_strnicmp(buf, "no", 2) ||
-                      !_strnicmp(buf, "false", 5));
+    g_fix_stutter = IniOn("FixStutter");
+    g_fix_shaders = IniOn("FixShaderStutter");
     if (g_fix_stutter)
         CloseHandle(CreateThread(NULL, 0, StutterFixThread, NULL, 0, NULL));
     else
         Log("Stutter fix: off (FixStutter = off)");
+    /* now, not in a thread: the game sets its affinity right after start-up */
+    if (g_fix_shaders)
+        InstallShaderFix();
+    else
+        Log("Shader stutter fix: off (FixShaderStutter = off)");
     return TRUE;
 }
