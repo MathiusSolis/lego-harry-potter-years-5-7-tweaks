@@ -13,7 +13,8 @@
 `harry2.exe`). Por ahora quita los **tirones** que el juego tiene prácticamente en todas partes cuando juegas a más de
 30 FPS.
 
-Es para el juego original, no para la versión incluida en LEGO Harry Potter Collection.
+Es para el juego original, no para la versión incluida en LEGO Harry Potter Collection (ver
+[LEGO Harry Potter Collection](#lego-harry-potter-collection)).
 
 Es el comienzo del mod: más adelante se sumarán otras mejoras, como la corrección para pantallas panorámicas.
 
@@ -61,6 +62,12 @@ Todavía puede aparecer algún tirón aislado, normalmente tan pequeño que no s
 - Un menú dentro del juego para activar y desactivar cada corrección.
 - Un ajuste del **campo de visión (FOV)** de la cámara. En pantallas muy panorámicas el juego puede sentirse como
   con zoom; el ajuste de FOV aleja un poco la cámara para que veas más a tu alrededor.
+
+## LEGO Harry Potter Collection
+
+La versión Collection también sufre tirones por los shaders, pero este mod no funciona con ella: esa versión usa
+DirectX 12, que maneja los shaders de otra forma. Por ahora no hay ninguna corrección para ella. La idea es investigarlo
+más adelante y, si se puede hacer algo parecido, llevar la corrección también a esa versión.
 
 ## Versiones de las tiendas
 

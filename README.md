@@ -12,7 +12,8 @@
 **lego-harry-potter-years-5-7-tweaks** is a mod for **LEGO Harry Potter: Years 5-7** (PC, the original 2011 game,
 `harry2.exe`). For now it removes the **hitches** the game has practically everywhere when you play above 30 fps.
 
-It is for the original game, not for the version included in LEGO Harry Potter Collection.
+It is for the original game, not for the version included in LEGO Harry Potter Collection (see
+[LEGO Harry Potter Collection](#lego-harry-potter-collection)).
 
 This is where the mod starts: more improvements will follow, such as a fix for wide screens.
 
@@ -60,6 +61,12 @@ There can still be the odd isolated hitch, usually too small to notice.
 - An in-game menu to turn each fix on and off.
 - A **camera field-of-view (FOV)** setting. On very wide screens the game can feel zoomed in; the FOV setting
   pulls the camera back a little so you see more around you.
+
+## LEGO Harry Potter Collection
+
+The Collection version also hitches because of its shaders, but this mod does not work with it: that version uses
+DirectX 12, which handles shaders in a different way. For now there is no fix for it here. The plan is to look into it
+later on and, if something similar can be done, bring the fix to that version too.
 
 ## Store versions
 
