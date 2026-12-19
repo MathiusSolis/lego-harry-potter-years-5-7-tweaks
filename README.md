@@ -22,8 +22,9 @@ This is where the mod starts: more improvements will follow, such as a fix for w
 ### Hitches every few seconds
 
 While you play, the game keeps loading things in the background. The problem is in the game's own frame limiter:
-**while something is loading, it switches its target to 60 fps, and in practice to 30**. So if you play at 120 fps,
-every few seconds the game drops to 30 for a moment and climbs back up. That feels like constant hitches.
+**while something is loading, it switches its target to 60 fps, and in practice to 30**. So every few seconds the game
+drops to 30 for a moment and climbs back up. That feels like constant hitches, and the higher your frame rate, the
+more you notice it: if you play at 120, for example, it goes from 120 to 30 all of a sudden.
 
 The mod makes the limiter keep its target while loading. Loading works just the same; the game simply no longer slows
 down meanwhile.
@@ -43,8 +44,9 @@ shaders are still prepared at almost the same speed, but they no longer get in t
 
 ### Results
 
-Measured at 120 fps on Linux (Proton), in the same part of the game and, for the shaders, with none of them saved
-beforehand:
+The fixes do not depend on the frame rate: they should work just the same at any rate the game supports. These
+measurements were taken playing at 120 fps on Linux (Proton), in the same part of the game and, for the shaders, with
+none of them saved beforehand:
 
 | | Original game | With the mod |
 |---|---|---|

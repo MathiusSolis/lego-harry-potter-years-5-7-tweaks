@@ -22,9 +22,10 @@ Es el comienzo del mod: más adelante se sumarán otras mejoras, como la correcc
 
 ### Tirones cada pocos segundos
 
-Mientras juegas, el juego va cargando cosas en segundo plano. El problema está en el limitador de FPS del propio juego:
-**mientras se está cargando algo, cambia su objetivo a 60 FPS, y en la práctica a 30**. Así que, si juegas a 120 FPS,
-cada pocos segundos el juego cae a 30 por un momento y vuelve a subir. Eso se siente como tirones constantes.
+Mientras juegas, el juego va cargando cosas en segundo plano. El problema está en el limitador de FPS del propio
+juego: **mientras se está cargando algo, cambia su objetivo a 60 FPS, y en la práctica a 30**. Así que cada pocos
+segundos el juego cae a 30 por un momento y vuelve a subir. Eso se siente como tirones constantes, y mientras más alta
+sea tu tasa de FPS, más se nota: si juegas a 120, por ejemplo, pasa de 120 a 30 de golpe.
 
 El mod hace que el limitador ya no cambie su objetivo durante las cargas. La carga sigue igual; solo que el juego ya no
 se frena mientras tanto.
@@ -44,8 +45,9 @@ siguen preparando casi a la misma velocidad, pero ya no estorban al juego.
 
 ### Resultados
 
-Medido a 120 FPS en Linux (Proton), en la misma parte del juego y, en el caso de los shaders, sin ninguno guardado de
-antes:
+Las correcciones no dependen de la tasa de FPS: deberían funcionar igual a cualquiera que el juego soporte. Estas
+mediciones se hicieron jugando a 120 FPS en Linux (Proton), en la misma parte del juego y, en el caso de los shaders,
+sin ninguno guardado de antes:
 
 | | Juego original | Con el mod |
 |---|---|---|
