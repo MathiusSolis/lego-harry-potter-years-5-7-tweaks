@@ -65,8 +65,8 @@ There can still be the odd isolated hitch, usually too small to notice.
 ## LEGO Harry Potter Collection
 
 The Collection version also hitches because of its shaders, but this mod does not work with it: that version uses
-DirectX 12, which handles shaders in a different way. For now there is no fix for it here. The plan is to look into it
-later on and, if something similar can be done, bring the fix to that version too.
+DirectX 12, which handles shaders in a different way. It has its own mod,
+[lego-harry-potter-collection-tweaks](https://github.com/MathiusSolis/lego-harry-potter-collection-tweaks), for now only tested with Years 1-4.
 
 ## Store versions
 
@@ -166,6 +166,7 @@ The same kind of fixes for other LEGO games:
 - LEGO Jurassic World: [lego-jurassic-world-tweaks](https://github.com/MathiusSolis/lego-jurassic-world-tweaks).
 - LEGO Marvel's Avengers: [lego-marvel-avengers-tweaks](https://github.com/MathiusSolis/lego-marvel-avengers-tweaks).
 - LEGO Marvel Super Heroes: [lego-marvel-super-heroes-tweaks](https://github.com/MathiusSolis/lego-marvel-super-heroes-tweaks).
+- LEGO Harry Potter Collection: [lego-harry-potter-collection-tweaks](https://github.com/MathiusSolis/lego-harry-potter-collection-tweaks).
 
 ## Credits
 

@@ -66,8 +66,8 @@ Todavía puede aparecer algún tirón aislado, normalmente tan pequeño que no s
 ## LEGO Harry Potter Collection
 
 La versión Collection también sufre tirones por los shaders, pero este mod no funciona con ella: esa versión usa
-DirectX 12, que maneja los shaders de otra forma. Por ahora no hay ninguna corrección para ella. La idea es investigarlo
-más adelante y, si se puede hacer algo parecido, llevar la corrección también a esa versión.
+DirectX 12, que maneja los shaders de otra forma. Tiene su propio mod,
+[lego-harry-potter-collection-tweaks](https://github.com/MathiusSolis/lego-harry-potter-collection-tweaks), por ahora solo probado en Years 1-4.
 
 ## Versiones de las tiendas
 
@@ -169,6 +169,7 @@ El mismo tipo de correcciones para otros juegos LEGO:
 - LEGO Jurassic World: [lego-jurassic-world-tweaks](https://github.com/MathiusSolis/lego-jurassic-world-tweaks).
 - LEGO Marvel's Avengers: [lego-marvel-avengers-tweaks](https://github.com/MathiusSolis/lego-marvel-avengers-tweaks).
 - LEGO Marvel Super Heroes: [lego-marvel-super-heroes-tweaks](https://github.com/MathiusSolis/lego-marvel-super-heroes-tweaks).
+- LEGO Harry Potter Collection: [lego-harry-potter-collection-tweaks](https://github.com/MathiusSolis/lego-harry-potter-collection-tweaks).
 
 ## Créditos
 
