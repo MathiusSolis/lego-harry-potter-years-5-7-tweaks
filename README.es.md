@@ -20,7 +20,18 @@ Es el comienzo del mod: más adelante se sumarán otras mejoras, como la correcc
 
 ## Qué corrige
 
-### Tirones cada pocos segundos
+### Tirones (stuttering)
+
+> [!NOTE]
+> **Los tirones no tienen que ver con la tasa de FPS en sí**, sino con cómo trabaja el juego por dentro: su limitador
+> de FPS baja el objetivo mientras se carga algo, y la preparación de los shaders le quita el procesador al resto. Eso
+> es lo que corrige el mod. Juegues a 60, a 200 o a 400 FPS, ocurren igual; solo que mientras más alta es la tasa, más
+> se notan.
+>
+> Probado entre 60 y 120 FPS. A tasas mayores debería funcionar igual, siempre que el juego las soporte: no conocemos
+> un límite documentado, y si alguna tasa muy alta da problemas, dependerá del juego y no de esta corrección.
+
+#### Tirones cada pocos segundos
 
 Mientras juegas, el juego va cargando cosas en segundo plano. El problema está en el limitador de FPS del propio
 juego: **mientras se está cargando algo, cambia su objetivo a 60 FPS, y en la práctica a 30**. Así que cada pocos
@@ -30,7 +41,7 @@ sea tu tasa de FPS, más se nota: si juegas a 120, por ejemplo, pasa de 120 a 30
 El mod hace que el limitador ya no cambie su objetivo durante las cargas. La carga sigue igual; solo que el juego ya no
 se frena mientras tanto.
 
-### Tirones la primera vez que pasas por un lugar
+#### Tirones la primera vez que pasas por un lugar
 
 El juego prepara sus shaders (los pequeños programas que le dicen a la tarjeta de video cómo dibujar cada material o
 efecto) mientras juegas, la primera vez que necesita cada uno. Después los guarda, y por eso los tirones no vuelven
@@ -43,11 +54,10 @@ tenga trabajo que hacer.
 El mod reparte los procesadores: la mitad para preparar shaders y la otra mitad para el hilo principal. Los shaders se
 siguen preparando casi a la misma velocidad, pero ya no estorban al juego.
 
-### Resultados
+#### Resultados
 
-Las correcciones no dependen de la tasa de FPS: deberían funcionar igual a cualquiera que el juego soporte. Estas
-mediciones se hicieron jugando a 120 FPS en Linux (Proton), en la misma parte del juego y, en el caso de los shaders,
-sin ninguno guardado de antes:
+Medido a 120 FPS en Linux (Proton), en la misma parte del juego y, en el caso de los shaders, sin ninguno guardado de
+antes:
 
 | | Juego original | Con el mod |
 |---|---|---|

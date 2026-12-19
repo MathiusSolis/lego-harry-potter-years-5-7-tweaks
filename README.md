@@ -19,7 +19,19 @@ This is where the mod starts: more improvements will follow, such as a fix for w
 
 ## What it fixes
 
-### Hitches every few seconds
+### Stuttering
+
+> [!NOTE]
+> **The hitches have nothing to do with the frame rate itself**, but with how the game works inside: its frame limiter
+> lowers its target while something loads, and preparing the shaders takes the processor away from the rest. That is
+> what the mod fixes. Whether you play at 60, 200 or 400 fps, they happen just the same; only that the higher the
+> rate, the more you notice them.
+>
+> Tested between 60 and 120 fps. At higher rates it should work just the same, as long as the game supports them: we
+> know of no documented limit, and if some very high rate causes problems, that will depend on the game and not on
+> this fix.
+
+#### Hitches every few seconds
 
 While you play, the game keeps loading things in the background. The problem is in the game's own frame limiter:
 **while something is loading, it switches its target to 60 fps, and in practice to 30**. So every few seconds the game
@@ -29,7 +41,7 @@ more you notice it: if you play at 120, for example, it goes from 120 to 30 all 
 The mod makes the limiter keep its target while loading. Loading works just the same; the game simply no longer slows
 down meanwhile.
 
-### Hitches the first time you go through a place
+#### Hitches the first time you go through a place
 
 The game prepares its shaders (the small programs that tell the graphics card how to draw each material or effect)
 while you play, the first time it needs each one. Then it saves them, which is why the hitches do not come back when you
@@ -42,11 +54,10 @@ hardly any work to do.
 The mod shares out the processors: half of them for preparing shaders and the other half for the main thread. The
 shaders are still prepared at almost the same speed, but they no longer get in the way of the game.
 
-### Results
+#### Results
 
-The fixes do not depend on the frame rate: they should work just the same at any rate the game supports. These
-measurements were taken playing at 120 fps on Linux (Proton), in the same part of the game and, for the shaders, with
-none of them saved beforehand:
+Measured at 120 fps on Linux (Proton), in the same part of the game and, for the shaders, with none of them saved
+beforehand:
 
 | | Original game | With the mod |
 |---|---|---|
